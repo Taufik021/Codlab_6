@@ -1,116 +1,175 @@
-
-import React, { useState } from 'react';
+import * as Notifications from "expo-notifications";
+import { useRouter } from "expo-router";
+import { useState } from "react";
 import {
-  View,
+  Alert,
+  ScrollView,
+  StyleSheet,
   Text,
   TouchableOpacity,
-  StyleSheet,
-  Alert,
-} from 'react-native';
-import * as Notifications from 'expo-notifications';
-import { scheduleDailyLunchReminder as scheduleDailyReminder } from '@/services/notifications';
+  View,
+} from "react-native";
+
+import { scheduleDailyLunchReminder } from "@/services/notifications";
 
 export default function DailyReminderScreen() {
-  const [status, setStatus] = useState('Belum diaktifkan');
-  const [notificationId, setNotificationId] = useState<string | null>(null);
+  const router = useRouter();
+  const [scheduledId, setScheduledId] = useState<string | null>(null);
+  const [scheduledCount, setScheduledCount] = useState<number>(0);
 
-  async function scheduleDailyLunchReminder() {
+  async function refreshScheduledCount() {
+    const all = await Notifications.getAllScheduledNotificationsAsync();
+    setScheduledCount(all.length);
+  }
+
+  async function handleScheduleDaily() {
     try {
-      const id = await scheduleDailyReminder();
-      setNotificationId(id);
-      setStatus('Pengingat harian berhasil diaktifkan!');
-      Alert.alert('Berhasil', 'Pengingat harian pukul 12.00 telah dijadwalkan.');
+      const id = await scheduleDailyLunchReminder();
+      setScheduledId(id);
+      await refreshScheduledCount();
+      Alert.alert(
+        "Pengingat Harian Aktif",
+        `Alarm harian pukul 12:00 berhasil dijadwalkan.\nID: ${id}`
+      );
     } catch (error) {
-      console.error('Gagal menjadwalkan pengingat harian:', error);
-      Alert.alert('Error', String(error));
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Gagal menjadwalkan pengingat harian.";
+      Alert.alert("Error", message);
     }
   }
 
-  async function cancelDailyReminder() {
-    try {
-      const notifications =
-        await Notifications.getAllScheduledNotificationsAsync();
-
-      const dailyReminder = notifications.filter(
-        (item) => item.content.data?.promoCode === 'TACTICAL99'
-      );
-
-      for (const item of dailyReminder) {
-        await Notifications.cancelScheduledNotificationAsync(item.identifier);
-      }
-
-      setNotificationId(null);
-      setStatus('Pengingat harian dibatalkan.');
-      Alert.alert(
-        'Berhasil',
-        dailyReminder.length > 0
-          ? 'Pengingat harian telah dibatalkan.'
-          : 'Tidak ada pengingat harian yang aktif.'
-      );
-    } catch (error) {
-      console.error('Gagal membatalkan pengingat harian:', error);
-      Alert.alert('Error', String(error));
+  async function handleCancelDaily() {
+    if (!scheduledId) {
+      Alert.alert("Info", "Belum ada pengingat harian yang dijadwalkan dari layar ini.");
+      return;
     }
+
+    await Notifications.cancelScheduledNotificationAsync(scheduledId);
+    setScheduledId(null);
+    await refreshScheduledCount();
+    Alert.alert("Dibatalkan", "Pengingat harian berhasil dibatalkan.");
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Pengingat Harian</Text>
+    <ScrollView contentContainerStyle={styles.container}>
+      <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+        <Text style={styles.backText}>Kembali</Text>
+      </TouchableOpacity>
 
-      <Text style={styles.description}>
-        Jadwalkan notifikasi otomatis setiap hari pukul 12.00.
+      <Text style={styles.title}>PENGINGAT HARIAN</Text>
+      <Text style={styles.subtitle}>
       </Text>
 
-      <View style={styles.info}>
-        <Text style={styles.infoTitle}>Jadwal Pengingat</Text>
-        <Text style={styles.time}>12:00 WIB</Text>
-        <Text style={styles.status}>{status}</Text>
-        <Text style={styles.status}>ID: {notificationId ?? 'Tidak ada'}</Text>
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>Konfigurasi Trigger</Text>
+        <Text style={styles.cardText}>• Jam : 12</Text>
+        <Text style={styles.cardText}>• Menit : 0</Text>
+        <Text style={styles.idText}>
+          Scheduled ID: {scheduledId ?? "Belum dijadwalkan"}
+        </Text>
+        <Text style={styles.idText}>
+          Total Notifikasi Terjadwal: {scheduledCount}
+        </Text>
       </View>
 
-      <TouchableOpacity
-        style={styles.button}
-        onPress={scheduleDailyLunchReminder}
-      >
-        <Text style={styles.buttonText}>Aktifkan Pengingat</Text>
+      <TouchableOpacity style={styles.button} onPress={handleScheduleDaily}>
+        <Text style={styles.buttonText}>Aktifkan Pengingat Harian 12:00</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
-        style={styles.cancelButton}
-        onPress={cancelDailyReminder}
+        style={[styles.button, styles.secondaryButton]}
+        onPress={refreshScheduledCount}
       >
-        <Text style={styles.buttonText}>Batalkan Pengingat</Text>
+        <Text style={styles.buttonText}>Cek Jumlah Jadwal Aktif</Text>
       </TouchableOpacity>
-    </View>
+
+      <TouchableOpacity
+        style={[styles.button, styles.dangerButton]}
+        onPress={handleCancelDaily}
+      >
+        <Text style={styles.buttonText}>Batalkan Pengingat Harian</Text>
+      </TouchableOpacity>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20 },
-  title: { fontSize: 23, fontWeight: 'bold', color: '#172554' },
-  description: { color: '#64748b', marginTop: 10 },
-  info: {
-    backgroundColor: '#ffffff',
-    padding: 22,
+  container: {
+    flexGrow: 1,
+    padding: 24,
+    paddingTop: 56,
+    backgroundColor: "#f1f5f9",
+  },
+  backButton: {
+    alignSelf: "flex-start",
+    marginBottom: 16,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    backgroundColor: "#e2e8f0",
+  },
+  backText: {
+    color: "#172554",
+    fontWeight: "600",
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: "bold",
+    color: "#172554",
+  },
+  subtitle: {
+    fontSize: 14,
+    color: "#64748b",
+    marginTop: 4,
+    marginBottom: 20,
+  },
+  card: {
+    backgroundColor: "#ffffff",
+    padding: 16,
     borderRadius: 12,
-    marginVertical: 25,
-    alignItems: 'center',
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: "#cbd5e1",
   },
-  infoTitle: { fontSize: 16, fontWeight: 'bold' },
-  time: { fontSize: 36, fontWeight: 'bold', color: '#2563eb', margin: 12 },
-  status: { color: '#64748b', textAlign: 'center' },
+  cardTitle: {
+    fontSize: 15,
+    fontWeight: "bold",
+    color: "#0f172a",
+    marginBottom: 8,
+  },
+  cardText: {
+    fontSize: 13,
+    color: "#334155",
+    marginBottom: 4,
+  },
+  idText: {
+    fontSize: 12,
+    color: "#475569",
+    marginTop: 8,
+    fontFamily: "monospace",
+  },
   button: {
-    backgroundColor: '#2563eb',
-    padding: 16,
-    borderRadius: 10,
-    alignItems: 'center',
+    backgroundColor: "#172554",
+    padding: 18,
+    borderRadius: 12,
+    marginBottom: 14,
   },
-  cancelButton: {
-    backgroundColor: '#dc2626',
-    padding: 16,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginTop: 12,
+  secondaryButton: {
+    backgroundColor: "#334155",
   },
-  buttonText: { color: '#ffffff', fontWeight: 'bold' },
+  dangerButton: {
+    backgroundColor: "#991b1b",
+  },
+  buttonText: {
+    color: "#ffffff",
+    fontSize: 16,
+    fontWeight: "bold",
+  },
+  subtext: {
+    color: "#cbd5e1",
+    marginTop: 4,
+    fontSize: 12,
+  },
 });

@@ -1,143 +1,119 @@
-import {
-  isAndroidExpoGo,
-  registerForPushNotificationsAsync,
-} from "@/services/notifications";
 import * as Clipboard from "expo-clipboard";
-import * as Notifications from "expo-notifications";
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useRouter } from "expo-router";
+import { useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
-  Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from "react-native";
 
-export default function PushScreen() {
-  const [token, setToken] = useState("");
-  const [status, setStatus] = useState("Belum mendapatkan token.");
-  const [lastNotification, setLastNotification] =
-    useState<Notifications.Notification | null>(null);
+import { registerForPushNotificationsAsync } from "@/services/notifications";
 
-  useEffect(() => {
-    if (Platform.OS === "web") return;
+export default function PushNotificationScreen() {
+  const router = useRouter();
+  const [expoPushToken, setExpoPushToken] = useState<string>("");
+  const [loading, setLoading] = useState<boolean>(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-    const subscription = Notifications.addNotificationReceivedListener(
-      (notification) => {
-        setLastNotification(notification);
-      },
-    );
-
-    return () => {
-      subscription.remove();
-    };
-  }, []);
-
-  const getPushToken = async () => {
-    if (Platform.OS === "web") {
-      const message =
-        "Gunakan perangkat Android atau iOS untuk mendapatkan token.";
-      setStatus(message);
-      Alert.alert("Tidak didukung", message);
-      return;
-    }
-
-    if (isAndroidExpoGo()) {
-      const message =
-        "Expo Go di Android tidak mendukung push jarak jauh. Buat dan jalankan development build dengan perintah `npx expo run:android`, lalu buka aplikasi hasil build (bukan Expo Go).";
-      setStatus(message);
-      Alert.alert("Development build diperlukan", message);
-      return;
-    }
+  async function handleRegisterPush() {
+    setLoading(true);
+    setErrorMessage(null);
 
     try {
-      setStatus("Meminta izin dan mengambil Expo Push Token...");
-
-      const expoPushToken = await registerForPushNotificationsAsync();
-      setToken(expoPushToken);
-      setStatus("Expo Push Token berhasil didapatkan.");
-      Alert.alert("Berhasil", "Expo Push Token berhasil didapatkan.");
+      const token = await registerForPushNotificationsAsync();
+      setExpoPushToken(token);
     } catch (error) {
-      console.error("Gagal mendapatkan Expo Push Token:", error);
-      const message = error instanceof Error ? error.message : String(error);
-      setStatus(`Gagal mendapatkan token: ${message}`);
-      Alert.alert("Gagal Mengambil Token", message);
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Gagal mendapatkan ExponentPushToken.";
+      setErrorMessage(message);
+      Alert.alert("Registrasi Push Gagal", message);
+    } finally {
+      setLoading(false);
     }
-  };
+  }
 
-  const copyToken = async () => {
-    if (!token) {
-      Alert.alert("Informasi", "Token belum tersedia.");
+  async function handleCopyToken() {
+    if (!expoPushToken) {
+      Alert.alert("Info", "Ambil token terlebih dahulu sebelum menyalin.");
       return;
     }
 
-    await Clipboard.setStringAsync(token);
-    Alert.alert("Berhasil", "Token berhasil disalin.");
-  };
+    await Clipboard.setStringAsync(expoPushToken);
+    Alert.alert("Tersalin!", "ExponentPushToken berhasil disalin ke clipboard.");
+  }
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Pressable onPress={() => router.back()} style={styles.backButton}>
+      <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
         <Text style={styles.backText}>Kembali</Text>
-      </Pressable>
+      </TouchableOpacity>
 
-      <Text style={styles.title}>Push Notification</Text>
-      <Text style={styles.description}>
-        Dapatkan Expo Push Token untuk menguji notifikasi jarak jauh.
-      </Text>
+      <Text style={styles.title}>PUSH NOTIFICATION</Text>
+      <Text style={styles.subtitle}>Pengujian Expo Push Tool</Text>
 
-      <Text style={styles.description}>
-        Expo Go di Android hanya mendukung notifikasi lokal. Push jarak jauh
-        memerlukan development build yang dijalankan pada perangkat fisik.
-      </Text>
-
-      <View style={styles.infoBox}>
-        <Text style={styles.label}>Status Registrasi:</Text>
-        <Text style={styles.value}>{status}</Text>
-      </View>
-
-      <Pressable style={styles.button} onPress={getPushToken}>
-        <Text style={styles.buttonText}>Dapatkan Expo Push Token</Text>
-      </Pressable>
-
-      <View style={styles.infoBox}>
-        <Text style={styles.label}>Expo Push Token:</Text>
-        <Text selectable style={styles.token}>
-          {token || "Token belum tersedia."}
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>ExponentPushToken</Text>
+        <Text style={styles.tokenText} selectable>
+          {expoPushToken || "Belum diambil. Tekan tombol di bawah untuk mengambil token."}
         </Text>
+        {errorMessage ? (
+          <Text style={styles.errorText}>{errorMessage}</Text>
+        ) : null}
       </View>
 
-      <Pressable style={styles.copyButton} onPress={copyToken}>
-        <Text style={styles.buttonText}>Salin Token</Text>
-      </Pressable>
-
-      <View style={[styles.infoBox, { marginTop: 15 }]}>
-        <Text style={styles.label}>Notifikasi Masuk Terbaru:</Text>
-        {lastNotification ? (
-          <View style={styles.payloadBox}>
-            <Text style={styles.value}>
-              Judul: {lastNotification.request.content.title ?? "-"}
-            </Text>
-            <Text style={styles.value}>
-              Isi: {lastNotification.request.content.body ?? "-"}
-            </Text>
-            <Text style={styles.token}>
-              Data:{" "}
-              {JSON.stringify(
-                lastNotification.request.content.data ?? {},
-                null,
-                2,
-              )}
-            </Text>
-          </View>
+      <TouchableOpacity
+        style={styles.button}
+        onPress={handleRegisterPush}
+        disabled={loading}
+      >
+        {loading ? (
+          <ActivityIndicator color="#ffffff" />
         ) : (
-          <Text style={styles.token}>
-            Belum ada notifikasi push yang diterima.
-          </Text>
+          <>
+            <Text style={styles.buttonText}>Ambil ExponentPushToken</Text>
+            <Text style={styles.subtext}>
+              Memvalidasi perangkat fisik, channel Android, izin, dan token
+            </Text>
+          </>
         )}
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[
+          styles.button,
+          styles.copyButton,
+          !expoPushToken && styles.disabledButton,
+        ]}
+        onPress={handleCopyToken}
+        disabled={!expoPushToken}
+      >
+        <Text style={styles.buttonText}>Salin Token</Text>
+        <Text style={styles.subtext}>Salin token ke clipboard (expo-clipboard)</Text>
+      </TouchableOpacity>
+
+      <View style={styles.guideCard}>
+        <Text style={styles.guideTitle}>Panduan Pengujian Expo Push Tool</Text>
+        <Text style={styles.guideText}>
+          1. Salin ExponentPushToken[...] di atas.
+        </Text>
+        <Text style={styles.guideText}>
+          2. Buka https://expo.dev/notifications di browser.
+        </Text>
+        <Text style={styles.guideText}>
+          3. Isi Judul: Diskon Spesial 99%!
+        </Text>
+        <Text style={styles.guideText}>
+          4. Isi Pesan: Halo! Ini adalah notifikasi jarak jauh pertama yang berhasil dikirim dari cloud.
+        </Text>
+        <Text style={styles.guideText}>
+          5. Data (JSON): {`{"orderId": "ORD-771", "discount": 99}`}
+        </Text>
       </View>
     </ScrollView>
   );
@@ -146,67 +122,94 @@ export default function PushScreen() {
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    padding: 20,
-    paddingTop: 55,
-    backgroundColor: "#F5F7FA",
+    padding: 24,
+    paddingTop: 56,
+    backgroundColor: "#f1f5f9",
   },
   backButton: {
     alignSelf: "flex-start",
-    padding: 10,
-    marginBottom: 15,
+    marginBottom: 16,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    backgroundColor: "#e2e8f0",
   },
   backText: {
-    color: "#2563EB",
+    color: "#172554",
+    fontWeight: "600",
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: "bold",
+    color: "#172554",
+  },
+  subtitle: {
+    fontSize: 14,
+    color: "#64748b",
+    marginTop: 4,
+    marginBottom: 20,
+  },
+  card: {
+    backgroundColor: "#ffffff",
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 18,
+    borderWidth: 1,
+    borderColor: "#cbd5e1",
+  },
+  cardTitle: {
+    fontSize: 14,
+    fontWeight: "bold",
+    color: "#0f172a",
+    marginBottom: 8,
+  },
+  tokenText: {
+    fontSize: 13,
+    color: "#1e293b",
+    fontFamily: "monospace",
+  },
+  errorText: {
+    fontSize: 12,
+    color: "#b91c1c",
+    marginTop: 10,
+  },
+  button: {
+    backgroundColor: "#172554",
+    padding: 18,
+    borderRadius: 12,
+    marginBottom: 14,
+  },
+  copyButton: {
+    backgroundColor: "#0f766e",
+  },
+  disabledButton: {
+    opacity: 0.5,
+  },
+  buttonText: {
+    color: "#ffffff",
     fontSize: 16,
     fontWeight: "bold",
   },
-  title: {
-    fontSize: 25,
+  subtext: {
+    color: "#cbd5e1",
+    marginTop: 4,
+    fontSize: 12,
+  },
+  guideCard: {
+    backgroundColor: "#e2e8f0",
+    padding: 16,
+    borderRadius: 12,
+    marginTop: 6,
+  },
+  guideTitle: {
+    fontSize: 14,
     fontWeight: "bold",
-    color: "#1E293B",
-    marginBottom: 10,
-  },
-  description: {
-    color: "#64748B",
-    marginBottom: 20,
-  },
-  infoBox: {
-    backgroundColor: "white",
-    padding: 15,
-    borderRadius: 10,
-    marginBottom: 15,
-  },
-  label: {
-    fontWeight: "bold",
-    color: "#475569",
+    color: "#172554",
     marginBottom: 8,
   },
-  value: {
-    color: "#334155",
-  },
-  token: {
-    color: "#334155",
+  guideText: {
     fontSize: 12,
-    lineHeight: 20,
-  },
-  button: {
-    backgroundColor: "#2563EB",
-    padding: 16,
-    borderRadius: 10,
-    alignItems: "center",
-    marginBottom: 15,
-  },
-  copyButton: {
-    backgroundColor: "#16A34A",
-    padding: 16,
-    borderRadius: 10,
-    alignItems: "center",
-  },
-  buttonText: {
-    color: "white",
-    fontWeight: "bold",
-  },
-  payloadBox: {
-    gap: 6,
+    color: "#334155",
+    marginBottom: 4,
   },
 });

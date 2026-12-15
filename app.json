@@ -18,7 +18,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.Codelab_6"
+      "package": "com.anonymous.Codelab_6",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "server",

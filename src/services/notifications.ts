@@ -1,3 +1,4 @@
+import { isRunningInExpoGo } from 'expo';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
@@ -8,7 +9,7 @@ import { Platform } from 'react-native';
 let activeReminderId: string | null = null;
 
 export function isAndroidExpoGo(): boolean {
-  return Platform.OS === 'android' && Boolean(Constants.expoGoConfig);
+  return Platform.OS === 'android' && isRunningInExpoGo();
 }
 
 export function getActiveReminderId(): string | null {

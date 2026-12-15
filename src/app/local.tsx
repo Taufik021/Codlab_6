@@ -1,80 +1,72 @@
 import * as Notifications from "expo-notifications";
-import { router } from "expo-router";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   Alert,
-  Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from "react-native";
-import { requestNotificationPermissionsAsync } from "@/services/notifications";
 
-export default function LocalScreen() {
-  const [notificationId, setNotificationId] = useState<string | null>(null);
-  const [status, setStatus] = useState("Belum ada notifikasi");
+import {
+  completeMissionAndCancelAlert,
+  getActiveReminderId,
+  requestNotificationPermissionsAsync,
+  scheduleDailyLunchReminder,
+  startMissionWithReminder,
+} from "@/services/notifications";
 
-  const checkDevice = () => {
-    if (Platform.OS === "web") {
-      setStatus("Tidak didukung di Web. Gunakan HP Android atau iOS.");
-      Alert.alert(
-        "Platform tidak didukung",
-        "Buka aplikasi melalui Expo Go di HP untuk menguji notifikasi.",
-      );
-      return false;
-    }
-    return true;
-  };
+export default function LocalNotificationScreen() {
+  const router = useRouter();
+  const [activeId, setActiveId] = useState<string | null>(
+    getActiveReminderId()
+  );
+  const [statusMessage, setStatusMessage] = useState<string>(
+    "Siap menguji notifikasi lokal & terjadwal."
+  );
 
-  const requestPermission = async () => {
-    const granted = await requestNotificationPermissionsAsync();
-    if (!granted) {
-      setStatus("Izin notifikasi ditolak.");
-      Alert.alert("Izin ditolak", "Aktifkan izin notifikasi di pengaturan HP.");
-      return false;
-    }
-
-    return true;
-  };
-
-  // Notifikasi langsung
-  const sendImmediate = async () => {
-    if (!checkDevice()) return;
-
+  async function handleInstantNotification() {
     try {
-      if (!(await requestPermission())) return;
+      const granted = await requestNotificationPermissionsAsync();
+      if (!granted) {
+        Alert.alert("Izin Ditolak", "Aktifkan izin notifikasi terlebih dahulu.");
+        return;
+      }
 
       const id = await Notifications.scheduleNotificationAsync({
         content: {
-          title: "Notifikasi Langsung",
-          body: "Notifikasi lokal berhasil dikirim!",
+          title: "Notifikasi Instan",
+          body: "Ini adalah notifikasi lokal yang dipicu secara langsung (trigger: null).",
+          sound: true,
+          data: { screen: "/local" },
         },
         trigger: null,
       });
 
-      setNotificationId(id);
-      setStatus("Notifikasi langsung berhasil dikirim.");
-      Alert.alert("Berhasil", `Notifikasi langsung dikirim.\nID: ${id}`);
+      setStatusMessage(`Notifikasi instan terkirim (ID: ${id}).`);
     } catch (error) {
-      console.error(error);
-      setStatus("Gagal mengirim notifikasi.");
-      Alert.alert("Error", String(error));
+      const message =
+        error instanceof Error ? error.message : "Gagal mengirim notifikasi.";
+      Alert.alert("Error", message);
     }
-  };
+  }
 
-  // Notifikasi setelah 5 detik
-  const sendDelayed = async () => {
-    if (!checkDevice()) return;
-
+  async function handleFiveSecondNotification() {
     try {
-      if (!(await requestPermission())) return;
+      const granted = await requestNotificationPermissionsAsync();
+      if (!granted) {
+        Alert.alert("Izin Ditolak", "Aktifkan izin notifikasi terlebih dahulu.");
+        return;
+      }
 
       const id = await Notifications.scheduleNotificationAsync({
         content: {
-          title: "Notifikasi Tertunda",
-          body: "Lima detik telah berlalu!",
+          title: "Timer 5 Detik Selesai!",
+          body: "Notifikasi tertunda 5 detik berhasil muncul.",
+          sound: true,
+          data: { screen: "/local" },
         },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
@@ -83,104 +75,128 @@ export default function LocalScreen() {
         },
       });
 
-      setNotificationId(id);
-      setStatus("Notifikasi dijadwalkan untuk 5 detik lagi.");
-      Alert.alert("Berhasil", `Notifikasi dijadwalkan 5 detik lagi.\nID: ${id}`);
+      setStatusMessage(`Notifikasi 5 detik dijadwalkan (ID: ${id}).`);
     } catch (error) {
-      console.error(error);
-      setStatus("Gagal menjadwalkan notifikasi.");
-      Alert.alert("Error", String(error));
+      const message =
+        error instanceof Error ? error.message : "Gagal menjadwalkan timer.";
+      Alert.alert("Error", message);
     }
-  };
+  }
 
-  // Notifikasi harian pukul 12.00
-  const sendDaily = async () => {
-    if (!checkDevice()) return;
-
+  async function handleDailyAlarm() {
     try {
-      if (!(await requestPermission())) return;
-
-      const id = await Notifications.scheduleNotificationAsync({
-        content: {
-          title: "Pengingat Harian",
-          body: "Jangan lupa menjalankan aktivitas harianmu!",
-        },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DAILY,
-          hour: 11,
-          minute: 39,
-        },
-      });
-
-      setNotificationId(id);
-      setStatus("Notifikasi harian pukul 11.39 berhasil dijadwalkan.");
+      const id = await scheduleDailyLunchReminder();
+      setStatusMessage(
+        `CODELAB 1: Alarm harian (12:00) dijadwalkan (ID: ${id}).`
+      );
       Alert.alert(
-        "Berhasil",
-        `Notifikasi harian pukul 11.39 dijadwalkan.\nID: ${id}`
+        "Alarm Harian Aktif",
+        "Pengingat makan siang harian dijadwalkan setiap pukul 12:00."
       );
     } catch (error) {
-      console.error(error);
-      setStatus("Gagal menjadwalkan notifikasi harian.");
-      Alert.alert("Error", String(error));
+      const message =
+        error instanceof Error ? error.message : "Gagal menjadwalkan alarm.";
+      Alert.alert("Error", message);
     }
-  };
+  }
 
-  // Membatalkan notifikasi
-  const cancelNotification = async () => {
-    if (!checkDevice()) return;
-
+  async function handleStartMission() {
     try {
-      if (!notificationId) {
-        Alert.alert("Informasi", "Belum ada notifikasi yang dapat dibatalkan.");
-        return;
-      }
-
-      await Notifications.cancelScheduledNotificationAsync(notificationId);
-
-      setNotificationId(null);
-      setStatus("Notifikasi berhasil dibatalkan.");
-      Alert.alert("Berhasil", "Notifikasi terjadwal berhasil dibatalkan.");
+      const id = await startMissionWithReminder();
+      setActiveId(id);
+      setStatusMessage(`CODELAB 2: Pengingat 30 menit aktif (ID: ${id}).`);
     } catch (error) {
-      console.error(error);
-      setStatus("Gagal membatalkan notifikasi.");
-      Alert.alert("Error", String(error));
+      const message =
+        error instanceof Error ? error.message : "Gagal memulai misi.";
+      Alert.alert("Error", message);
     }
-  };
+  }
+
+  async function handleCancelMission() {
+    try {
+      const canceled = await completeMissionAndCancelAlert();
+      setActiveId(getActiveReminderId());
+      if (canceled) {
+        setStatusMessage(
+          "CODELAB 2: Misi selesai! Pengingat terjadwal berhasil dibatalkan."
+        );
+        Alert.alert(
+          "Mission Accomplished",
+          "Pengingat yang dijadwalkan berhasil dibatalkan."
+        );
+      } else {
+        setStatusMessage("Tidak ada pengingat aktif untuk dibatalkan.");
+      }
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Gagal membatalkan pengingat.";
+      Alert.alert("Error", message);
+    }
+  }
+
+  async function handleClearAll() {
+    await Notifications.cancelAllScheduledNotificationsAsync();
+    await Notifications.dismissAllNotificationsAsync();
+    setActiveId(null);
+    setStatusMessage("Semua notifikasi terjadwal dan di baki sistem dibersihkan.");
+    Alert.alert("Tray Cleared", "Semua pengingat telah dibersihkan.");
+  }
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Pressable onPress={() => router.back()} style={styles.backButton}>
+      <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
         <Text style={styles.backText}>Kembali</Text>
-      </Pressable>
+      </TouchableOpacity>
 
-      <Text style={styles.title}>Notifikasi Lokal</Text>
-      <Text style={styles.description}>
-        Pengujian notifikasi lokal menggunakan Expo Notifications.
-      </Text>
+      <Text style={styles.title}>LOCAL NOTIFICATION</Text>
 
-      <View style={styles.infoBox}>
-        <Text style={styles.label}>ID Notifikasi:</Text>
-        <Text style={styles.value}>{notificationId ?? "Belum ada"}</Text>
-
-        <Text style={styles.label}>Status:</Text>
-        <Text style={styles.value}>{status}</Text>
+      <View style={styles.statusCard}>
+        <Text style={styles.statusLabel}>Status:</Text>
+        <Text style={styles.statusText}>{statusMessage}</Text>
+        <Text style={styles.idText}>
+          Active Reminder ID: {activeId ?? "Tidak ada"}
+        </Text>
       </View>
 
-      <Pressable style={styles.button} onPress={sendImmediate}>
-        <Text style={styles.buttonText}>Kirim Notifikasi Langsung</Text>
-      </Pressable>
+      <TouchableOpacity
+        style={styles.button}
+        onPress={handleInstantNotification}
+      >
+        <Text style={styles.buttonText}>Kirim Notifikasi Instan</Text>
+      </TouchableOpacity>
 
-      <Pressable style={styles.button} onPress={sendDelayed}>
-        <Text style={styles.buttonText}>Notifikasi Setelah 5 Detik</Text>
-      </Pressable>
+      <TouchableOpacity
+        style={styles.button}
+        onPress={handleFiveSecondNotification}
+      >
+        <Text style={styles.buttonText}>Jadwalkan Timer 5 Detik</Text>
+      </TouchableOpacity>
 
-      <Pressable style={styles.button} onPress={sendDaily}>
-        <Text style={styles.buttonText}>Jadwalkan Notifikasi Harian</Text>
-      </Pressable>
+      <TouchableOpacity style={styles.button} onPress={handleDailyAlarm}>
+        <Text style={styles.buttonText}>Alarm Harian 12:00</Text>
+      </TouchableOpacity>
 
-      <Pressable style={styles.cancelButton} onPress={cancelNotification}>
-        <Text style={styles.buttonText}>Batalkan Notifikasi</Text>
-      </Pressable>
+      <TouchableOpacity style={styles.button} onPress={handleStartMission}>
+        <Text style={styles.buttonText}>
+          Mulai Sesi Belajar 30 Menit
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[styles.button, styles.cancelButton]}
+        onPress={handleCancelMission}
+      >
+        <Text style={styles.buttonText}>
+          Selesai Awal & Batalkan Alarm
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[styles.button, styles.dangerButton]}
+        onPress={handleClearAll}
+      >
+        <Text style={styles.buttonText}>Bersihkan Semua Notifikasi</Text>
+      </TouchableOpacity>
     </ScrollView>
   );
 }
@@ -188,60 +204,78 @@ export default function LocalScreen() {
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    padding: 20,
-    paddingTop: 55,
-    backgroundColor: "#F5F7FA",
+    padding: 24,
+    paddingTop: 56,
+    backgroundColor: "#f1f5f9",
   },
   backButton: {
     alignSelf: "flex-start",
-    padding: 10,
-    marginBottom: 15,
+    marginBottom: 16,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    backgroundColor: "#e2e8f0",
   },
   backText: {
-    color: "#2563EB",
+    color: "#172554",
+    fontWeight: "600",
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: "bold",
+    color: "#172554",
+  },
+  subtitle: {
+    fontSize: 14,
+    color: "#64748b",
+    marginTop: 4,
+    marginBottom: 20,
+  },
+  statusCard: {
+    backgroundColor: "#ffffff",
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: "#cbd5e1",
+  },
+  statusLabel: {
+    fontSize: 12,
+    fontWeight: "bold",
+    color: "#64748b",
+    textTransform: "uppercase",
+  },
+  statusText: {
+    fontSize: 14,
+    color: "#0f172a",
+    marginTop: 4,
+  },
+  idText: {
+    fontSize: 12,
+    color: "#475569",
+    marginTop: 8,
+    fontFamily: "monospace",
+  },
+  button: {
+    backgroundColor: "#172554",
+    padding: 18,
+    borderRadius: 12,
+    marginBottom: 14,
+  },
+  cancelButton: {
+    backgroundColor: "#0f766e",
+  },
+  dangerButton: {
+    backgroundColor: "#991b1b",
+  },
+  buttonText: {
+    color: "#ffffff",
     fontSize: 16,
     fontWeight: "bold",
   },
-  title: {
-    fontSize: 25,
-    fontWeight: "bold",
-    color: "#1E293B",
-    marginBottom: 10,
-  },
-  description: {
-    color: "#64748B",
-    marginBottom: 20,
-  },
-  infoBox: {
-    backgroundColor: "white",
-    padding: 15,
-    borderRadius: 10,
-    marginBottom: 15,
-  },
-  label: {
-    fontWeight: "bold",
-    color: "#475569",
-    marginBottom: 5,
-  },
-  value: {
-    color: "#334155",
-    marginBottom: 12,
-  },
-  button: {
-    backgroundColor: "#2563EB",
-    padding: 16,
-    borderRadius: 10,
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  cancelButton: {
-    backgroundColor: "#DC2626",
-    padding: 16,
-    borderRadius: 10,
-    alignItems: "center",
-  },
-  buttonText: {
-    color: "white",
-    fontWeight: "bold",
+  subtext: {
+    color: "#cbd5e1",
+    marginTop: 4,
+    fontSize: 12,
   },
 });

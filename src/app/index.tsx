@@ -17,7 +17,6 @@ export default function HomeScreen() {
         onPress={() => router.push("/local")}
       >
         <Text style={styles.buttonText}>Local Notification</Text>
-        <Text style={styles.subtext}>CODELAB 1 dan CODELAB 2</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
@@ -25,7 +24,6 @@ export default function HomeScreen() {
         onPress={() => router.push("/push")}
       >
         <Text style={styles.buttonText}>Push Notification</Text>
-        <Text style={styles.subtext}>Pengujian Expo Push Tool</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
