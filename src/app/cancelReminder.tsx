@@ -66,7 +66,7 @@ export default function CancelReminderScreen() {
 
       <Text style={styles.title}>PENGINGAT SESI BELAJAR</Text>
       <Text style={styles.subtitle}>
-        Misi Dibatalkan! (Membatalkan Peringatan Tertentu)
+        Misi Dibatalkan!
       </Text>
 
       <View style={styles.card}>
@@ -82,10 +82,7 @@ export default function CancelReminderScreen() {
       </View>
 
       <TouchableOpacity style={styles.button} onPress={handleStartReminder}>
-        <Text style={styles.buttonText}>Mulai Sesi Belajar (30 Menit)</Text>
-        <Text style={styles.subtext}>
-          startMissionWithReminder() → menyimpan notificationId
-        </Text>
+        <Text style={styles.buttonText}>Mulai Sesi Belajar 30 Menit</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
@@ -93,10 +90,7 @@ export default function CancelReminderScreen() {
         onPress={handleCompleteEarly}
       >
         <Text style={styles.buttonText}>
-          Selesai Lebih Awal & Batalkan Pengingat
-        </Text>
-        <Text style={styles.subtext}>
-          completeMissionAndCancelAlert() → cancelScheduledNotificationAsync(id)
+          Selesai & Batalkan Pengingat
         </Text>
       </TouchableOpacity>
     </ScrollView>

@@ -60,7 +60,7 @@ export default function PushNotificationScreen() {
       <View style={styles.card}>
         <Text style={styles.cardTitle}>ExponentPushToken</Text>
         <Text style={styles.tokenText} selectable>
-          {expoPushToken || "Belum diambil. Tekan tombol di bawah untuk mengambil token."}
+          {expoPushToken || "Tekan tombol di bawah untuk mengambil token."}
         </Text>
         {errorMessage ? (
           <Text style={styles.errorText}>{errorMessage}</Text>
@@ -76,10 +76,7 @@ export default function PushNotificationScreen() {
           <ActivityIndicator color="#ffffff" />
         ) : (
           <>
-            <Text style={styles.buttonText}>Ambil ExponentPushToken</Text>
-            <Text style={styles.subtext}>
-              Memvalidasi perangkat fisik, channel Android, izin, dan token
-            </Text>
+            <Text style={styles.buttonText}>Ambil Push Token</Text>
           </>
         )}
       </TouchableOpacity>
@@ -94,27 +91,8 @@ export default function PushNotificationScreen() {
         disabled={!expoPushToken}
       >
         <Text style={styles.buttonText}>Salin Token</Text>
-        <Text style={styles.subtext}>Salin token ke clipboard (expo-clipboard)</Text>
       </TouchableOpacity>
 
-      <View style={styles.guideCard}>
-        <Text style={styles.guideTitle}>Panduan Pengujian Expo Push Tool</Text>
-        <Text style={styles.guideText}>
-          1. Salin ExponentPushToken[...] di atas.
-        </Text>
-        <Text style={styles.guideText}>
-          2. Buka https://expo.dev/notifications di browser.
-        </Text>
-        <Text style={styles.guideText}>
-          3. Isi Judul: Diskon Spesial 99%!
-        </Text>
-        <Text style={styles.guideText}>
-          4. Isi Pesan: Halo! Ini adalah notifikasi jarak jauh pertama yang berhasil dikirim dari cloud.
-        </Text>
-        <Text style={styles.guideText}>
-          5. Data (JSON): {`{"orderId": "ORD-771", "discount": 99}`}
-        </Text>
-      </View>
     </ScrollView>
   );
 }

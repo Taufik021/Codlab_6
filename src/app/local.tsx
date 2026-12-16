@@ -38,7 +38,7 @@ export default function LocalNotificationScreen() {
       const id = await Notifications.scheduleNotificationAsync({
         content: {
           title: "Notifikasi Instan",
-          body: "Ini adalah notifikasi lokal yang dipicu secara langsung (trigger: null).",
+          body: "Ini adalah notifikasi lokal yang dipicu secara langsung.",
           sound: true,
           data: { screen: "/local" },
         },
@@ -87,7 +87,7 @@ export default function LocalNotificationScreen() {
     try {
       const id = await scheduleDailyLunchReminder();
       setStatusMessage(
-        `CODELAB 1: Alarm harian (12:00) dijadwalkan (ID: ${id}).`
+        `Alarm harian 12:00 dijadwalkan (ID: ${id}).`
       );
       Alert.alert(
         "Alarm Harian Aktif",
@@ -104,7 +104,7 @@ export default function LocalNotificationScreen() {
     try {
       const id = await startMissionWithReminder();
       setActiveId(id);
-      setStatusMessage(`CODELAB 2: Pengingat 30 menit aktif (ID: ${id}).`);
+      setStatusMessage(`Pengingat 30 menit aktif (ID: ${id}).`);
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Gagal memulai misi.";
@@ -118,7 +118,7 @@ export default function LocalNotificationScreen() {
       setActiveId(getActiveReminderId());
       if (canceled) {
         setStatusMessage(
-          "CODELAB 2: Misi selesai! Pengingat terjadwal berhasil dibatalkan."
+          "Pengingat terjadwal berhasil dibatalkan."
         );
         Alert.alert(
           "Mission Accomplished",
@@ -138,7 +138,7 @@ export default function LocalNotificationScreen() {
     await Notifications.cancelAllScheduledNotificationsAsync();
     await Notifications.dismissAllNotificationsAsync();
     setActiveId(null);
-    setStatusMessage("Semua notifikasi terjadwal dan di baki sistem dibersihkan.");
+    setStatusMessage("Semua notifikasi yang terjadwal dibersihkan.");
     Alert.alert("Tray Cleared", "Semua pengingat telah dibersihkan.");
   }
 

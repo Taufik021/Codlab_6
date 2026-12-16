@@ -1,6 +1,6 @@
-import { useRouter } from "expo-router";
 import * as Notifications from "expo-notifications";
-import React, { useState } from "react";
+import { useRouter } from "expo-router";
+import { useState } from "react";
 import {
   Alert,
   ScrollView,
@@ -14,29 +14,19 @@ import { requestNotificationPermissionsAsync } from "@/services/notifications";
 
 const PAYLOAD_TARGETS = [
   {
-    label: "Arahkan ke Local Notification (/local)",
-    screen: "/local",
-    description: 'Payload: { screen: "/local" }',
+    label: "Arahkan ke Local Notification",
   },
   {
-    label: "Arahkan ke Push Notification (/push)",
-    screen: "/push",
-    description: 'Payload: { screen: "/push" }',
+    label: "Arahkan ke Push Notification",
   },
   {
-    label: "Arahkan ke Pengingat Harian (/dailyReminder)",
-    screen: "/dailyReminder",
-    description: 'Payload: { screen: "/dailyReminder" }',
+    label: "Arahkan ke Pengingat Harian",
   },
   {
-    label: "Arahkan ke Pengingat Sesi Belajar (/cancelReminder)",
-    screen: "/cancelReminder",
-    description: 'Payload: { screen: "/cancelReminder" }',
+    label: "Arahkan ke Pengingat Sesi Belajar",
   },
   {
-    label: "Tanpa Tujuan (Fallback ke Beranda /)",
-    screen: undefined,
-    description: "Payload: {} → routeToMissionScreen kembali ke /",
+    label: "Tanpa Tujuan",
   },
 ] as const;
 
@@ -61,7 +51,7 @@ export default function NotificationNavigationScreen() {
           title: "Perintah Misi Taktis",
           body: targetScreen
             ? `Ketuk notifikasi ini untuk membuka ${targetScreen}`
-            : "Ketuk notifikasi ini (tanpa tujuan → kembali ke beranda /)",
+            : "Ketuk notifikasi ini kembali ke beranda",
           sound: true,
           data,
         },
@@ -74,8 +64,8 @@ export default function NotificationNavigationScreen() {
 
       setLastScheduled(
         targetScreen
-          ? `Notifikasi dijadwalkan (2 detik) dengan payload screen: "${targetScreen}".`
-          : "Notifikasi dijadwalkan (2 detik) tanpa payload screen (fallback ke /)."
+          ? `Notifikasi dijadwalkan 2 detik: "${targetScreen}".`
+          : "Notifikasi dijadwalkan 2 detik."
       );
     } catch (error) {
       const message =
@@ -87,21 +77,17 @@ export default function NotificationNavigationScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-        <Text style={styles.backText}>← Kembali</Text>
+        <Text style={styles.backText}>Kembali</Text>
       </TouchableOpacity>
 
       <Text style={styles.title}>NAVIGASI NOTIFIKASI</Text>
       <Text style={styles.subtitle}>
-        CODELAB 3: Dispatcher Taktis (routeToMissionScreen)
+        Dispatcher Taktis
       </Text>
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Status Pengujian</Text>
         <Text style={styles.cardText}>{lastScheduled}</Text>
-        <Text style={styles.hintText}>
-          Berlaku untuk Foreground, Background, maupun Cold-Start melalui
-          listener di src/app/_layout.tsx.
-        </Text>
       </View>
 
       {PAYLOAD_TARGETS.map((target) => (
